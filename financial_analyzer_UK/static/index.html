@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Analyzer UK</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 20px 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.2rem;
+            margin-bottom: 5px;
+        }
+        
+        .header p {
+            opacity: 0.8;
+        }
+        
+        .tabs {
+            display: flex;
+            background: #ecf0f1;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .tab:hover {
+            background: #d5dbdb;
+        }
+        
+        .tab.active {
+            background: white;
+            border-bottom: 3px solid #3498db;
+        }
+        
+        .tab-content {
+            display: none;
+            padding: 30px;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .upload-area {
+            border: 3px dashed #3498db;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            margin: 20px 0;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .upload-area:hover {
+            border-color: #2980b9;
+            background: #f8f9fa;
+        }
+        
+        .upload-area.dragover {
+            border-color: #27ae60;
+            background: #d5f4e6;
+        }
+        
+        .btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s;
+            margin: 5px;
+        }
+        
+        .btn:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+        }
+        
+        .btn:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .btn.success {
+            background: #27ae60;
+        }
+        
+        .btn.success:hover {
+            background: #229954;
+        }
+        
+        .status {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .status-item:last-child {
+            border-bottom: none;
+        }
+        
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        .status-pending { background: #95a5a6; }
+        .status-running { background: #f39c12; }
+        .status-completed { background: #27ae60; }
+        .status-failed { background: #e74c3c; }
+        
+        .file-list {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 15px 0;
+        }
+        
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .file-item:last-child {
+            border-bottom: none;
+        }
+        
+        .log-area {
+            background: #2c3e50;
+            color: #ecf0f1;
+            padding: 20px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            height: 300px;
+            overflow-y: auto;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+        
+        .log-entry {
+            margin-bottom: 5px;
+        }
+        
+        .log-info { color: #3498db; }
+        .log-success { color: #27ae60; }
+        .log-error { color: #e74c3c; }
+        
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .result-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #3498db;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        .api-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        .api-connected {
+            background: #27ae60;
+        }
+        
+        .api-disconnected {
+            background: #e74c3c;
+        }
+    </style>
+</head>
+<body>
+    <div class="api-status" id="apiStatus">
+        ⚡ Checking API...
+    </div>
+    
+    <div class="container">
+        <div class="header">
+            <h1>🏦 Financial Analyzer UK</h1>
+            <p>Medallion Architecture | PDF Analysis | Disclosure Checklist</p>
+        </div>
+        
+        <div class="tabs">
+            <div class="tab active" onclick="showTab('upload')">📤 Upload</div>
+            <div class="tab" onclick="showTab('process')">⚙️ Process</div>
+            <div class="tab" onclick="showTab('results')">📊 Results</div>
+            <div class="tab" onclick="showTab('debug')">🐛 Debug</div>
+        </div>
+        
+        <!-- Upload Tab -->
+        <div id="upload" class="tab-content active">
+            <h2>📄 Upload Financial Documents</h2>
+            
+            <div class="upload-area" id="pdfUpload" onclick="document.getElementById('pdfInput').click()">
+                <h3>📋 PDF Reports</h3>
+                <p>Drag & drop PDF files here or click to browse</p>
+                <input type="file" id="pdfInput" multiple accept=".pdf" style="display: none;">
+            </div>
+            <div id="pdfFiles" class="file-list hidden"></div>
+            
+            <div class="upload-area" id="checklistUpload" onclick="document.getElementById('checklistInput').click()">
+                <h3>📊 Disclosure Checklist</h3>
+                <p>Drag & drop Excel/CSV file here or click to browse</p>
+                <input type="file" id="checklistInput" accept=".xlsx,.xls,.csv" style="display: none;">
+            </div>
+            <div id="checklistFile" class="file-list hidden"></div>
+            
+            <button class="btn" id="uploadBtn" onclick="uploadFiles()" disabled>
+                🚀 Upload Files & Start Analysis
+            </button>
+        </div>
+        
+        <!-- Process Tab -->
+        <div id="process" class="tab-content">
+            <h2>⚙️ Processing Pipeline</h2>
+            
+            <div class="status">
+                <div class="status-item">
+                    <span>🥉 Bronze Layer (Data Ingestion)</span>
+                    <div>
+                        <span class="status-badge status-pending" id="bronzeStatus">Pending</span>
+                        <button class="btn" id="bronzeBtn" onclick="runBronzeLayer()">▶️ Run Bronze</button>
+                    </div>
+                </div>
+                <div class="status-item">
+                    <span>🥈 Silver Layer (Processing)</span>
+                    <div>
+                        <span class="status-badge status-pending" id="silverStatus">Pending</span>
+                        <button class="btn" id="silverBtn" onclick="runSilverLayer()" disabled>▶️ Run Silver</button>
+                    </div>
+                </div>
+                <div class="status-item">
+                    <span>🥇 Gold Layer (Analysis)</span>
+                    <div>
+                        <span class="status-badge status-pending" id="goldStatus">Pending</span>
+                        <button class="btn" id="goldBtn" onclick="runGoldLayer()">▶️ Run Gold</button>
+                    </div>
+                </div>
+            </div>
+            
+            <button class="btn success" onclick="refreshStatus()">🔄 Refresh Status</button>
+        </div>
+        
+        <!-- Results Tab -->
+        <div id="results" class="tab-content">
+            <h2>📊 Analysis Results</h2>
+            
+            <div class="results-grid" id="resultsGrid">
+                <div class="result-card">
+                    <h3>📋 Summary</h3>
+                    <p id="resultsSummary">No results available yet. Run the analysis pipeline first.</p>
+                </div>
+            </div>
+            
+            <button class="btn success" onclick="downloadResults()">💾 Download Results</button>
+            <button class="btn" onclick="loadResults()">🔄 Refresh Results</button>
+        </div>
+        
+        <!-- Debug Tab -->
+        <div id="debug" class="tab-content">
+            <h2>🐛 Debug Console</h2>
+            
+            <div class="log-area" id="debugLog">
+                <div class="log-entry log-info">[INFO] Application initialized</div>
+            </div>
+            
+            <button class="btn" onclick="clearLog()">🗑️ Clear Log</button>
+            <button class="btn success" onclick="exportDebug()">💾 Export Debug Info</button>
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        let uploadedPdfs = [];
+        let uploadedChecklist = null;
+        let analysisStatus = null;
+        let apiConnected = false;
+        
+        // Initialize
+        window.onload = function() {
+            checkApiConnection();
+            setupEventListeners();
+            addLog('info', 'Application initialized');
+        };
+        
+        // API Functions
+        async function checkApiConnection() {
+            try {
+                const response = await fetch('http://localhost:8000/api');
+                const data = await response.json();
+                apiConnected = true;
+                document.getElementById('apiStatus').textContent = '✅ API Connected';
+                document.getElementById('apiStatus').className = 'api-status api-connected';
+                addLog('success', 'API connection established');
+            } catch (error) {
+                apiConnected = false;
+                document.getElementById('apiStatus').textContent = '❌ API Disconnected';
+                document.getElementById('apiStatus').className = 'api-status api-disconnected';
+                addLog('error', 'API connection failed');
+            }
+        }
+        
+        // Tab Functions
+        function showTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+        }
+        
+        // File Upload Functions
+        function setupEventListeners() {
+            const pdfInput = document.getElementById('pdfInput');
+            const checklistInput = document.getElementById('checklistInput');
+            const pdfUpload = document.getElementById('pdfUpload');
+            const checklistUpload = document.getElementById('checklistUpload');
+            
+            pdfInput.addEventListener('change', handlePdfFiles);
+            checklistInput.addEventListener('change', handleChecklistFile);
+            
+            // Drag & Drop
+            [pdfUpload, checklistUpload].forEach(area => {
+                area.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    area.classList.add('dragover');
+                });
+                
+                area.addEventListener('dragleave', () => {
+                    area.classList.remove('dragover');
+                });
+                
+                area.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    area.classList.remove('dragover');
+                    
+                    if (area === pdfUpload) {
+                        handlePdfDrop(e.dataTransfer.files);
+                    } else {
+                        handleChecklistDrop(e.dataTransfer.files);
+                    }
+                });
+            });
+        }
+        
+        function handlePdfFiles(event) {
+            const files = Array.from(event.target.files);
+            uploadedPdfs.push(...files);
+            updateFileDisplay();
+        }
+        
+        function handleChecklistFile(event) {
+            uploadedChecklist = event.target.files[0];
+            updateFileDisplay();
+        }
+        
+        function handlePdfDrop(files) {
+            const pdfFiles = Array.from(files).filter(file => file.type === 'application/pdf');
+            uploadedPdfs.push(...pdfFiles);
+            updateFileDisplay();
+        }
+        
+        function handleChecklistDrop(files) {
+            const file = files[0];
+            if (file && (file.name.endsWith('.xlsx') || file.name.endsWith('.xls') || file.name.endsWith('.csv'))) {
+                uploadedChecklist = file;
+                updateFileDisplay();
+            }
+        }
+        
+        function updateFileDisplay() {
+            const pdfFiles = document.getElementById('pdfFiles');
+            const checklistFile = document.getElementById('checklistFile');
+            const uploadBtn = document.getElementById('uploadBtn');
+            
+            // PDF Files
+            if (uploadedPdfs.length > 0) {
+                pdfFiles.innerHTML = uploadedPdfs.map(file => `
+                    <div class="file-item">
+                        <span>📄 ${file.name}</span>
+                        <span>${formatFileSize(file.size)}</span>
+                    </div>
+                `).join('');
+                pdfFiles.classList.remove('hidden');
+            }
+            
+            // Checklist File
+            if (uploadedChecklist) {
+                checklistFile.innerHTML = `
+                    <div class="file-item">
+                        <span>📊 ${uploadedChecklist.name}</span>
+                        <span>${formatFileSize(uploadedChecklist.size)}</span>
+                    </div>
+                `;
+                checklistFile.classList.remove('hidden');
+            }
+            
+            // Enable upload button
+            uploadBtn.disabled = !(uploadedPdfs.length > 0 && uploadedChecklist);
+        }
+        
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        // Processing Functions
+        async function uploadFiles() {
+            try {
+                addLog('info', `Starting file upload... (${uploadedPdfs.length} PDFs, ${uploadedChecklist ? 1 : 0} checklist)`);
+                
+                if (uploadedPdfs.length === 0) {
+                    addLog('error', 'No PDF files selected');
+                    return;
+                }
+                
+                if (!uploadedChecklist) {
+                    addLog('error', 'No checklist file selected');
+                    return;
+                }
+                
+                // Upload PDFs
+                const formData = new FormData();
+                uploadedPdfs.forEach(pdf => {
+                    formData.append('files', pdf);
+                    addLog('info', `Adding PDF: ${pdf.name}`);
+                });
+                
+                addLog('info', 'Uploading PDFs...');
+                const pdfResponse = await fetch('http://localhost:8000/api/upload/pdf', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (!pdfResponse.ok) {
+                    const errorText = await pdfResponse.text();
+                    throw new Error(`PDF upload failed: ${errorText}`);
+                }
+                
+                const pdfResult = await pdfResponse.json();
+                addLog('success', `PDFs uploaded: ${pdfResult.message}`);
+                
+                // Upload checklist
+                addLog('info', `Uploading checklist: ${uploadedChecklist.name}`);
+                const checklistFormData = new FormData();
+                checklistFormData.append('file', uploadedChecklist);
+                
+                const checklistResponse = await fetch('http://localhost:8000/api/upload/checklist', {
+                    method: 'POST',
+                    body: checklistFormData
+                });
+                
+                if (!checklistResponse.ok) {
+                    const errorText = await checklistResponse.text();
+                    throw new Error(`Checklist upload failed: ${errorText}`);
+                }
+                
+                const checklistResult = await checklistResponse.json();
+                addLog('success', `Checklist uploaded: ${checklistResult.message}`);
+                
+                addLog('success', '🎉 All files uploaded successfully! Switch to Process tab.');
+                
+                // Auto switch to process tab
+                setTimeout(() => {
+                    document.querySelector('[onclick="showTab(\'process\')"]').click();
+                }, 1000);
+                
+            } catch (error) {
+                addLog('error', `Upload failed: ${error.message}`);
+                console.error('Upload error:', error);
+            }
+        }
+        
+        async function runBronzeLayer() {
+            try {
+                addLog('info', 'Starting Bronze layer processing...');
+                updateStatus('bronze', 'running');
+                
+                const response = await fetch('http://localhost:8000/api/analysis/run-bronze', {
+                    method: 'POST'
+                });
+                
+                if (!response.ok) throw new Error('Bronze layer failed');
+                
+                updateStatus('bronze', 'completed');
+                document.getElementById('silverBtn').disabled = false;
+                addLog('success', 'Bronze layer completed');
+                
+            } catch (error) {
+                updateStatus('bronze', 'failed');
+                addLog('error', `Bronze layer failed: ${error.message}`);
+            }
+        }
+        
+        async function runSilverLayer() {
+            try {
+                addLog('info', 'Starting Silver layer processing...');
+                updateStatus('silver', 'running');
+                
+                const response = await fetch('http://localhost:8000/api/analysis/run-silver', {
+                    method: 'POST'
+                });
+                
+                if (!response.ok) throw new Error('Silver layer failed');
+                
+                updateStatus('silver', 'completed');
+                document.getElementById('goldBtn').disabled = false;
+                addLog('success', 'Silver layer completed');
+                
+            } catch (error) {
+                updateStatus('silver', 'failed');
+                addLog('error', `Silver layer failed: ${error.message}`);
+            }
+        }
+        
+        async function runGoldLayer() {
+            console.log('Gold layer button clicked!');
+            addLog('info', 'Gold layer button clicked - starting processing...');
+            
+            try {
+                console.log('Sending request to Gold layer API...');
+                updateStatus('gold', 'running');
+                
+                const response = await fetch('http://localhost:8000/api/analysis/run-gold', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                console.log('Gold layer response received:', response.status);
+                
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    console.error('Gold layer error response:', errorText);
+                    throw new Error(`Gold layer failed: ${errorText}`);
+                }
+                
+                const result = await response.json();
+                console.log('Gold layer completed:', result);
+                
+                updateStatus('gold', 'completed');
+                addLog('success', 'Gold layer completed successfully!');
+                
+                // Load results and switch to results tab
+                setTimeout(() => {
+                    loadResults();
+                    document.querySelector('[onclick="showTab(\'results\')"]').click();
+                }, 500);
+                
+            } catch (error) {
+                console.error('Gold layer error:', error);
+                updateStatus('gold', 'failed');
+                addLog('error', `Gold layer failed: ${error.message}`);
+            }
+        }
+        
+        function updateStatus(layer, status) {
+            const statusEl = document.getElementById(`${layer}Status`);
+            statusEl.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+            statusEl.className = `status-badge status-${status}`;
+        }
+        
+        async function refreshStatus() {
+            try {
+                const response = await fetch('http://localhost:8000/api/analysis/status');
+                analysisStatus = await response.json();
+                addLog('info', 'Status refreshed');
+            } catch (error) {
+                addLog('error', `Status refresh failed: ${error.message}`);
+            }
+        }
+        
+        // Results Functions
+        async function loadResults() {
+            try {
+                const response = await fetch('http://localhost:8000/api/analysis/results');
+                const results = await response.json();
+                
+                document.getElementById('resultsSummary').innerHTML = `
+                    <strong>Analysis ID:</strong> ${results.analysis_id || 'N/A'}<br>
+                    <strong>Entity:</strong> ${results.entity_id || 'N/A'}<br>
+                    <strong>Questions Answered:</strong> ${results.questions_answered?.length || 0}<br>
+                    <strong>Processing Complete:</strong> ✅
+                `;
+                
+                addLog('success', 'Results loaded successfully');
+                
+            } catch (error) {
+                addLog('error', `Failed to load results: ${error.message}`);
+            }
+        }
+        
+        async function downloadResults() {
+            try {
+                const response = await fetch('http://localhost:8000/api/download/results');
+                const blob = await response.blob();
+                
+                const url = window.URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `financial_analysis_results_${new Date().toISOString().slice(0,10)}.json`;
+                link.click();
+                window.URL.revokeObjectURL(url);
+                
+                addLog('success', 'Results downloaded');
+                
+            } catch (error) {
+                addLog('error', `Download failed: ${error.message}`);
+            }
+        }
+        
+        // Debug Functions
+        function addLog(level, message) {
+            const logArea = document.getElementById('debugLog');
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry log-${level}`;
+            logEntry.textContent = `[${timestamp}] [${level.toUpperCase()}] ${message}`;
+            
+            logArea.appendChild(logEntry);
+            logArea.scrollTop = logArea.scrollHeight;
+        }
+        
+        function clearLog() {
+            document.getElementById('debugLog').innerHTML = '';
+            addLog('info', 'Debug log cleared');
+        }
+        
+        function exportDebug() {
+            const logs = Array.from(document.querySelectorAll('.log-entry')).map(el => el.textContent);
+            const debugInfo = {
+                timestamp: new Date().toISOString(),
+                logs: logs,
+                uploadedFiles: {
+                    pdfs: uploadedPdfs.map(f => f.name),
+                    checklist: uploadedChecklist?.name
+                },
+                apiConnected: apiConnected
+            };
+            
+            const blob = new Blob([JSON.stringify(debugInfo, null, 2)], { type: 'application/json' });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `debug_info_${new Date().toISOString().slice(0,19)}.json`;
+            link.click();
+            window.URL.revokeObjectURL(url);
+            
+            addLog('success', 'Debug info exported');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,338 @@
+<!-- Financial Analyzer UK - Main Application -->
+<div class="app-container">
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-content">
+      <h1>Financial Analyzer</h1>
+      <p>UK Disclosure Checklist Analysis System</p>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="nav-tabs">
+    <div class="tabs-container">
+      <button 
+        class="tab-button"
+        [class.active]="activeTab === 'upload'"
+        (click)="activeTab = 'upload'">
+        📁 Upload Files
+      </button>
+      <button 
+        class="tab-button"
+        [class.active]="activeTab === 'process'"
+        (click)="activeTab = 'process'">
+        ⚙️ Process Analysis
+      </button>
+      <button 
+        class="tab-button"
+        [class.active]="activeTab === 'results'"
+        (click)="activeTab = 'results'">
+        📊 Results
+      </button>
+      <button 
+        class="tab-button"
+        [class.active]="activeTab === 'debug'"
+        (click)="activeTab = 'debug'">
+        🐛 Debug Console
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    
+    <!-- Upload Tab -->
+    <div *ngIf="activeTab === 'upload'" class="tab-content">
+      <h2>Upload Financial Documents</h2>
+      
+      <!-- PDF Upload Section -->
+      <div class="upload-section">
+        <h3>📄 Financial Report (PDF)</h3>
+        <div class="upload-area" 
+             (dragover)="onDragOver($event)" 
+             (drop)="onDropPdf($event)">
+          <input type="file" 
+                 #pdfInput 
+                 multiple 
+                 accept=".pdf" 
+                 (change)="onPdfSelect($event)"
+                 style="display: none;">
+          <div class="upload-content" (click)="pdfInput.click()">
+            <div class="upload-icon">📁</div>
+            <p>Click to select PDF files or drag & drop here</p>
+            <p class="upload-hint">Support for multiple PDF files</p>
+          </div>
+        </div>
+        <div *ngIf="uploadedPdfs.length > 0" class="uploaded-files">
+          <h4>Uploaded PDFs:</h4>
+          <ul>
+            <li *ngFor="let file of uploadedPdfs">
+              📄 {{file.name}} ({{formatFileSize(file.size)}})
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Checklist Upload Section -->
+      <div class="upload-section">
+        <h3>📋 Disclosure Checklist (Excel/CSV)</h3>
+        <div class="upload-area" 
+             (dragover)="onDragOver($event)" 
+             (drop)="onDropChecklist($event)">
+          <input type="file" 
+                 #checklistInput 
+                 accept=".xlsx,.xls,.csv" 
+                 (change)="onChecklistSelect($event)"
+                 style="display: none;">
+          <div class="upload-content" (click)="checklistInput.click()">
+            <div class="upload-icon">📋</div>
+            <p>Click to select checklist file or drag & drop here</p>
+            <p class="upload-hint">Supports .xlsx, .xls, .csv formats</p>
+          </div>
+        </div>
+        <div *ngIf="uploadedChecklist" class="uploaded-files">
+          <h4>Uploaded Checklist:</h4>
+          <p>📋 {{uploadedChecklist.name}} ({{formatFileSize(uploadedChecklist.size)}})</p>
+        </div>
+      </div>
+
+      <!-- Upload Actions -->
+      <div class="upload-actions">
+        <button class="btn-primary" 
+                [disabled]="uploadedPdfs.length === 0 || !uploadedChecklist"
+                (click)="uploadFiles()">
+          🚀 Upload Files & Prepare Analysis
+        </button>
+      </div>
+    </div>
+
+    <!-- Process Tab -->
+    <div *ngIf="activeTab === 'process'" class="tab-content">
+      <h2>Analysis Processing Pipeline</h2>
+      
+      <!-- Analysis Configuration -->
+      <div class="config-section">
+        <h3>Analysis Configuration</h3>
+        <div class="config-inputs">
+          <div class="input-group">
+            <label>Entity ID:</label>
+            <input [(ngModel)]="analysisConfig.entity_id" placeholder="UK_COMPANY">
+          </div>
+          <div class="input-group">
+            <label>Entity Name:</label>
+            <input [(ngModel)]="analysisConfig.entity_name" placeholder="UK Company Ltd">
+          </div>
+        </div>
+      </div>
+
+      <!-- Processing Steps -->
+      <div class="processing-steps">
+        <h3>Processing Pipeline</h3>
+        
+        <!-- Bronze Layer -->
+        <div class="processing-step">
+          <div class="step-header">
+            <span class="step-number">1</span>
+            <h4>Bronze Layer - Data Ingestion</h4>
+            <div class="step-status" [ngClass]="getStepStatusClass('bronze_ingestion')">
+              {{getStepStatusText('bronze_ingestion')}}
+            </div>
+          </div>
+          <p>Ingest PDF files and checklist into raw Delta tables</p>
+          <button class="btn-secondary" 
+                  [disabled]="!canRunStep('bronze')"
+                  (click)="runBronzeLayer()">
+            ▶️ Run Bronze Layer
+          </button>
+          <div *ngIf="analysisStatus?.steps?.bronze_ingestion?.message" class="step-message">
+            {{analysisStatus?.steps?.bronze_ingestion?.message}}
+          </div>
+        </div>
+
+        <!-- Silver Layer -->
+        <div class="processing-step">
+          <div class="step-header">
+            <span class="step-number">2</span>
+            <h4>Silver Layer - Processing</h4>
+            <div class="step-status" [ngClass]="getStepStatusClass('silver_parsing')">
+              {{getStepStatusText('silver_parsing')}}
+            </div>
+          </div>
+          <p>Parse PDFs, chunk text, and create vector embeddings</p>
+          <button class="btn-secondary" 
+                  [disabled]="!canRunStep('silver')"
+                  (click)="runSilverLayer()">
+            ▶️ Run Silver Layer
+          </button>
+          <div *ngIf="analysisStatus?.steps?.silver_parsing?.message" class="step-message">
+            {{analysisStatus?.steps?.silver_parsing?.message}}
+          </div>
+        </div>
+
+        <!-- Gold Layer -->
+        <div class="processing-step">
+          <div class="step-header">
+            <span class="step-number">3</span>
+            <h4>Gold Layer - Analysis</h4>
+            <div class="step-status" [ngClass]="getStepStatusClass('gold_inference')">
+              {{getStepStatusText('gold_inference')}}
+            </div>
+          </div>
+          <p>Run RAG-based inference and generate final results</p>
+          <button class="btn-secondary" 
+                  [disabled]="!canRunStep('gold')"
+                  (click)="runGoldLayer()">
+            ▶️ Run Gold Layer
+          </button>
+          <div *ngIf="analysisStatus?.steps?.gold_inference?.message" class="step-message">
+            {{analysisStatus?.steps?.gold_inference?.message}}
+          </div>
+        </div>
+      </div>
+
+      <!-- Overall Status -->
+      <div *ngIf="analysisStatus" class="overall-status">
+        <h3>Analysis Status</h3>
+        <div class="status-info">
+          <p><strong>Analysis ID:</strong> {{analysisStatus.analysis_id}}</p>
+          <p><strong>Entity:</strong> {{analysisStatus.entity_name}}</p>
+          <p><strong>Status:</strong> <span [ngClass]="'status-' + analysisStatus.status">{{analysisStatus.status}}</span></p>
+          <p><strong>Started:</strong> {{analysisStatus.start_time ? formatDateTime(analysisStatus.start_time) : 'Not started'}}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results Tab -->
+    <div *ngIf="activeTab === 'results'" class="tab-content">
+      <h2>Analysis Results</h2>
+      
+      <div *ngIf="!analysisResults" class="no-results">
+        <p>No results available yet. Complete the analysis process first.</p>
+      </div>
+
+      <div *ngIf="analysisResults" class="results-container">
+        <!-- Results Summary -->
+        <div class="results-summary">
+          <h3>Analysis Summary</h3>
+          <div class="summary-stats">
+            <div class="stat-item">
+              <span class="stat-number">{{analysisResults.questions_answered?.length || 0}}</span>
+              <span class="stat-label">Questions Processed</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-number">{{getAnsweredCount()}}</span>
+              <span class="stat-label">Answered</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-number">{{getQuarantineCount()}}</span>
+              <span class="stat-label">Quarantined</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Download Options -->
+        <div class="download-section">
+          <h3>Export Results</h3>
+          <div class="download-buttons">
+            <button class="btn-primary" (click)="downloadResults()">
+              📥 Download JSON Results
+            </button>
+            <button class="btn-secondary" (click)="exportToCsv()">
+              📊 Export to CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- Q&A Results -->
+        <div class="qa-results">
+          <h3>Question & Answer Results</h3>
+          <div class="results-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Question</th>
+                  <th>Answer</th>
+                  <th>Confidence</th>
+                  <th>Citations</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let qa of analysisResults.questions_answered">
+                  <td>{{qa.question_id}}</td>
+                  <td class="question-cell">{{truncateText(qa.question, 100)}}</td>
+                  <td class="answer-cell" [ngClass]="'answer-' + qa.answer.toLowerCase()">
+                    {{qa.answer}}
+                  </td>
+                  <td class="confidence-cell">{{(qa.confidence * 100) | number:'1.1-1'}}%</td>
+                  <td class="citations-cell">{{qa.citations?.length || 0}}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Debug Tab -->
+    <div *ngIf="activeTab === 'debug'" class="tab-content">
+      <h2>Debug Console</h2>
+      
+      <!-- System Status -->
+      <div class="debug-section">
+        <h3>System Status</h3>
+        <div class="system-info">
+          <p><strong>Backend API:</strong> <span class="status-indicator" [ngClass]="apiConnected ? 'online' : 'offline'"></span> {{apiConnected ? 'Connected' : 'Disconnected'}}</p>
+          <p><strong>Current Analysis:</strong> {{analysisStatus?.analysis_id || 'None'}}</p>
+          <p><strong>Last Updated:</strong> {{lastStatusCheck || 'Never'}}</p>
+        </div>
+      </div>
+
+      <!-- Processing Logs -->
+      <div class="debug-section">
+        <h3>Processing Logs</h3>
+        <div class="log-container">
+          <div *ngFor="let log of debugLogs" class="log-entry" [ngClass]="'log-' + log.level">
+            <span class="log-time">{{formatTime(log.timestamp)}}</span>
+            <span class="log-level">{{log.level.toUpperCase()}}</span>
+            <span class="log-message">{{log.message}}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Data Flow Visualization -->
+      <div class="debug-section">
+        <h3>Data Flow Status</h3>
+        <div class="data-flow">
+          <div class="flow-step" [ngClass]="getFlowStepClass('bronze')">
+            <div class="flow-title">Bronze Layer</div>
+            <div class="flow-status">{{getFlowStepStatus('bronze')}}</div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step" [ngClass]="getFlowStepClass('silver')">
+            <div class="flow-title">Silver Layer</div>
+            <div class="flow-status">{{getFlowStepStatus('silver')}}</div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step" [ngClass]="getFlowStepClass('gold')">
+            <div class="flow-title">Gold Layer</div>
+            <div class="flow-status">{{getFlowStepStatus('gold')}}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Debug Actions -->
+      <div class="debug-actions">
+        <button class="btn-secondary" (click)="refreshStatus()">🔄 Refresh Status</button>
+        <button class="btn-secondary" (click)="clearLogs()">🗑️ Clear Logs</button>
+        <button class="btn-secondary" (click)="exportDebugInfo()">💾 Export Debug Info</button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="app-footer">
+    <p>&copy; 2024 Financial Analyzer UK - Version 1.0.0</p>
+  </footer>
+</div>
